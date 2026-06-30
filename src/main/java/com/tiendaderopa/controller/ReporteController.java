@@ -62,4 +62,32 @@ public class ReporteController {
                 reporteService.libroDiario(inicio, fin)
         );
     }
+    
+    @GetMapping("/balance-general")
+    public ResponseEntity<Map<String, Object>> balanceGeneral() {
+        return ResponseEntity.ok(reporteService.balanceGeneral());
+    }
+
+    @GetMapping("/estado-resultados")
+    public ResponseEntity<Map<String, Object>> estadoResultados(
+            @RequestParam(name = "inicio", required = false)
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate inicio,
+            @RequestParam(name = "fin", required = false)
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fin) {
+        if (inicio == null) inicio = LocalDate.now().withDayOfMonth(1);
+        if (fin    == null) fin    = LocalDate.now();
+        return ResponseEntity.ok(reporteService.estadoResultados(inicio, fin));
+    }
+
+    @GetMapping("/libro-mayor")
+    public ResponseEntity<Map<String, Object>> libroMayor(
+            @RequestParam(name = "inicio", required = false)
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate inicio,
+            @RequestParam(name = "fin", required = false)
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fin) {
+        if (inicio == null) inicio = LocalDate.now().withDayOfMonth(1);
+        if (fin    == null) fin    = LocalDate.now();
+        return ResponseEntity.ok(reporteService.libroMayor(inicio, fin));
+    }
+    
 }

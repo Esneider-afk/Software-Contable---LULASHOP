@@ -96,4 +96,100 @@ public interface MovimientoRepository extends JpaRepository<Movimiento, Long> {
         @Param("inicio") LocalDate inicio,
         @Param("fin") LocalDate fin
     );
+    
+ // ================================================
+ // BALANCE GENERAL
+ // ================================================
+
+ // Activos por cuenta (para desglose)
+ @Query("""
+     SELECT m.cuenta.codigo, m.cuenta.nombre,
+            COALESCE(SUM(m.debe) - SUM(m.haber), 0)
+     FROM Movimiento m
+     WHERE m.cuenta.tipo = 'ACTIVO'
+     GROUP BY m.cuenta.codigo, m.cuenta.nombre
+     ORDER BY m.cuenta.codigo
+ """)
+ List<Object[]> activosPorCuenta();
+
+ // Pasivos por cuenta (para desglose)
+ @Query("""
+     SELECT m.cuenta.codigo, m.cuenta.nombre,
+            COALESCE(SUM(m.haber) - SUM(m.debe), 0)
+     FROM Movimiento m
+     WHERE m.cuenta.tipo = 'PASIVO'
+     GROUP BY m.cuenta.codigo, m.cuenta.nombre
+     ORDER BY m.cuenta.codigo
+ """)
+ List<Object[]> pasivosPorCuenta();
+
+ // Patrimonio por cuenta
+ @Query("""
+     SELECT m.cuenta.codigo, m.cuenta.nombre,
+            COALESCE(SUM(m.haber) - SUM(m.debe), 0)
+     FROM Movimiento m
+     WHERE m.cuenta.tipo = 'PATRIMONIO'
+     GROUP BY m.cuenta.codigo, m.cuenta.nombre
+     ORDER BY m.cuenta.codigo
+ """)
+ List<Object[]> patrimonioPorCuenta();
+
+ // Total patrimonio
+ @Query("""
+     SELECT COALESCE(SUM(m.haber) - SUM(m.debe), 0)
+     FROM Movimiento m
+     WHERE m.cuenta.tipo = 'PATRIMONIO'
+ """)
+ BigDecimal totalPatrimonio();
+
+ // ================================================
+ // ESTADO DE RESULTADOS
+ // ================================================
+
+ // Ingresos por cuenta en período
+ @Query("""
+     SELECT m.cuenta.codigo, m.cuenta.nombre,
+            COALESCE(SUM(m.haber), 0)
+     FROM Movimiento m
+     WHERE m.cuenta.tipo = 'INGRESO'
+     AND m.fecha BETWEEN :inicio AND :fin
+     GROUP BY m.cuenta.codigo, m.cuenta.nombre
+     ORDER BY m.cuenta.codigo
+ """)
+ List<Object[]> ingresosPorCuenta(
+     @Param("inicio") LocalDate inicio,
+     @Param("fin") LocalDate fin
+ );
+
+ // Gastos por cuenta en período
+ @Query("""
+     SELECT m.cuenta.codigo, m.cuenta.nombre,
+            COALESCE(SUM(m.debe), 0)
+     FROM Movimiento m
+     WHERE m.cuenta.tipo = 'GASTO'
+     AND m.fecha BETWEEN :inicio AND :fin
+     GROUP BY m.cuenta.codigo, m.cuenta.nombre
+     ORDER BY m.cuenta.codigo
+ """)
+ List<Object[]> gastosPorCuenta(
+     @Param("inicio") LocalDate inicio,
+     @Param("fin") LocalDate fin
+ );
+
+ // ================================================
+ // LIBRO MAYOR
+ // ================================================
+ @Query("""
+     SELECT m.cuenta.codigo, m.cuenta.nombre, m.cuenta.tipo,
+            COALESCE(SUM(m.debe), 0), COALESCE(SUM(m.haber), 0)
+     FROM Movimiento m
+     WHERE m.fecha BETWEEN :inicio AND :fin
+     GROUP BY m.cuenta.codigo, m.cuenta.nombre, m.cuenta.tipo
+     ORDER BY m.cuenta.codigo
+ """)
+ List<Object[]> libroMayor(
+     @Param("inicio") LocalDate inicio,
+     @Param("fin") LocalDate fin
+ );
+    
 }

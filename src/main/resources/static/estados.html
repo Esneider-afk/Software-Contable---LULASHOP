@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Estados Financieros — LULASHOP</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
+    <link href="css/styles.css" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
+</head>
+<body>
+
+<nav class="navbar navbar-expand-lg navbar-dark bg-primary-custom">
+    <div class="container-fluid px-4">
+        <a class="navbar-brand fw-bold" href="index.html"><i class="bi bi-shop-window me-2"></i>LULASHOP</a>
+        <div class="navbar-nav ms-auto flex-row gap-3">
+            <a class="nav-link" href="index.html"><i class="bi bi-speedometer2 me-1"></i>Pagina Principal</a>
+            <a class="nav-link" href="libro-diario.html"><i class="bi bi-journal-text me-1"></i>Libro Diario</a>
+            <a class="nav-link" href="libro-mayor.html"><i class="bi bi-journals me-1"></i>Libro Mayor</a>
+            <a class="nav-link" href="reportes.html"><i class="bi bi-bar-chart-line me-1"></i>Reportes</a>
+            <a class="nav-link active" href="estados.html"><i class="bi bi-file-earmark-bar-graph me-1"></i>Estados</a>
+            <a class="nav-link" href="deudas.html"><i class="bi bi-wallet2 me-1"></i>Deudas</a>
+        </div>
+    </div>
+</nav>
+
+<div class="container-fluid px-4 py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="fw-bold mb-0">
+            <i class="bi bi-file-earmark-bar-graph me-2 text-primary"></i>Estados Financieros
+        </h2>
+        <button class="btn btn-danger" onclick="exportarEstadosPDF()">
+            <i class="bi bi-file-pdf me-2"></i>Exportar PDF
+        </button>
+    </div>
+
+    <!-- TABS -->
+    <ul class="nav nav-tabs mb-4" id="tabsEstados">
+        <li class="nav-item">
+            <a class="nav-link active" href="#" onclick="mostrarTab('balance', this)">
+                <i class="bi bi-building me-1"></i>Balance General
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link" href="#" onclick="mostrarTab('resultados', this)">
+                <i class="bi bi-graph-up me-1"></i>Estado de Resultados
+            </a>
+        </li>
+    </ul>
+
+    <!-- FILTRO PERÍODO (solo para Estado de Resultados) -->
+    <div id="filtroPeriodo" class="card border-0 shadow-sm mb-4" style="display:none">
+        <div class="card-body">
+            <div class="row g-3 align-items-end">
+                <div class="col-md-3">
+                    <label class="form-label fw-semibold">Fecha Inicio</label>
+                    <input type="date" class="form-control" id="erInicio">
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label fw-semibold">Fecha Fin</label>
+                    <input type="date" class="form-control" id="erFin">
+                </div>
+                <div class="col-md-3">
+                    <button class="btn btn-primary w-100" onclick="cargarEstadoResultados()">
+                        <i class="bi bi-search me-2"></i>Consultar
+                    </button>
+                </div>
+                <div class="col-md-3">
+                    <button class="btn btn-outline-secondary w-100" onclick="erEsteMes()">
+                        <i class="bi bi-calendar-month me-2"></i>Este mes
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== BALANCE GENERAL ==================== -->
+    <div id="seccionBalance">
+        <div class="row g-3 mb-3">
+            <div class="col-12">
+                <div class="alert alert-info small mb-0">
+                    <i class="bi bi-info-circle me-2"></i>
+                    El Balance General muestra la situación financiera de la empresa en la fecha actual.
+                    <strong>Activos = Pasivos + Patrimonio</strong>
+                </div>
+            </div>
+        </div>
+
+        <div class="row g-3">
+            <!-- ACTIVOS -->
+            <div class="col-lg-6">
+                <div class="card border-0 shadow-sm h-100">
+                    <div class="card-header bg-success text-white">
+                        <h6 class="fw-bold mb-0"><i class="bi bi-arrow-up-circle me-2"></i>ACTIVOS</h6>
+                    </div>
+                    <div class="card-body p-0">
+                        <table class="table table-hover mb-0">
+                            <thead class="table-light">
+                                <tr><th>Código</th><th>Cuenta</th><th class="text-end">Valor</th></tr>
+                            </thead>
+                            <tbody id="tablaActivos">
+                                <tr><td colspan="3" class="text-center py-3 text-muted">Cargando...</td></tr>
+                            </tbody>
+                            <tfoot class="table-success fw-bold">
+                                <tr>
+                                    <td colspan="2">TOTAL ACTIVOS</td>
+                                    <td class="text-end" id="totalActivosBalance">$0</td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- PASIVOS + PATRIMONIO -->
+            <div class="col-lg-6">
+                <div class="card border-0 shadow-sm mb-3">
+                    <div class="card-header bg-danger text-white">
+                        <h6 class="fw-bold mb-0"><i class="bi bi-arrow-down-circle me-2"></i>PASIVOS</h6>
+                    </div>
+                    <div class="card-body p-0">
+                        <table class="table table-hover mb-0">
+                            <thead class="table-light">
+                                <tr><th>Código</th><th>Cuenta</th><th class="text-end">Valor</th></tr>
+                            </thead>
+                            <tbody id="tablaPasivos">
+                                <tr><td colspan="3" class="text-center py-3 text-muted">Cargando...</td></tr>
+                            </tbody>
+                            <tfoot class="table-danger fw-bold">
+                                <tr>
+                                    <td colspan="2">TOTAL PASIVOS</td>
+                                    <td class="text-end" id="totalPasivosBalance">$0</td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="card border-0 shadow-sm">
+                    <div class="card-header bg-primary text-white">
+                        <h6 class="fw-bold mb-0"><i class="bi bi-piggy-bank me-2"></i>PATRIMONIO</h6>
+                    </div>
+                    <div class="card-body p-0">
+                        <table class="table table-hover mb-0">
+                            <thead class="table-light">
+                                <tr><th>Código</th><th>Cuenta</th><th class="text-end">Valor</th></tr>
+                            </thead>
+                            <tbody id="tablaPatrimonio">
+                                <tr><td colspan="3" class="text-center py-3 text-muted">Cargando...</td></tr>
+                            </tbody>
+                            <tfoot class="table-primary fw-bold">
+                                <tr>
+                                    <td colspan="2">Utilidad del Año</td>
+                                    <td class="text-end" id="utilidadAnioBalance">$0</td>
+                                </tr>
+                                <tr>
+                                    <td colspan="2">TOTAL PATRIMONIO</td>
+                                    <td class="text-end" id="totalPatrimonioBalance">$0</td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Verificación ecuación contable -->
+                <div class="card border-0 shadow-sm mt-3">
+                    <div class="card-body text-center py-3">
+                        <small class="text-muted d-block mb-1">Verificación: Activos = Pasivos + Patrimonio</small>
+                        <div class="d-flex justify-content-center align-items-center gap-3">
+                            <div>
+                                <div class="text-success fw-bold fs-5" id="ecuActivos">$0</div>
+                                <small class="text-muted">Activos</small>
+                            </div>
+                            <div class="fs-4 text-muted">=</div>
+                            <div>
+                                <div class="fw-bold fs-5" id="ecuPasivoPatrimonio">$0</div>
+                                <small class="text-muted">Pasivos + Patrimonio</small>
+                            </div>
+                            <div id="ecuCheck" class="fs-4">✅</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== ESTADO DE RESULTADOS ==================== -->
+    <div id="seccionResultados" style="display:none">
+        <div class="row g-3">
+            <!-- INGRESOS -->
+            <div class="col-lg-6">
+                <div class="card border-0 shadow-sm">
+                    <div class="card-header bg-success text-white">
+                        <h6 class="fw-bold mb-0"><i class="bi bi-graph-up-arrow me-2"></i>INGRESOS</h6>
+                    </div>
+                    <div class="card-body p-0">
+                        <table class="table table-hover mb-0">
+                            <thead class="table-light">
+                                <tr><th>Código</th><th>Cuenta</th><th class="text-end">Valor</th></tr>
+                            </thead>
+                            <tbody id="tablaIngresos">
+                                <tr><td colspan="3" class="text-center py-3 text-muted">Selecciona un período</td></tr>
+                            </tbody>
+                            <tfoot class="table-success fw-bold">
+                                <tr>
+                                    <td colspan="2">TOTAL INGRESOS</td>
+                                    <td class="text-end" id="totalIngresosER">$0</td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- GASTOS -->
+            <div class="col-lg-6">
+                <div class="card border-0 shadow-sm">
+                    <div class="card-header bg-danger text-white">
+                        <h6 class="fw-bold mb-0"><i class="bi bi-graph-down-arrow me-2"></i>GASTOS</h6>
+                    </div>
+                    <div class="card-body p-0">
+                        <table class="table table-hover mb-0">
+                            <thead class="table-light">
+                                <tr><th>Código</th><th>Cuenta</th><th class="text-end">Valor</th></tr>
+                            </thead>
+                            <tbody id="tablaGastos">
+                                <tr><td colspan="3" class="text-center py-3 text-muted">Selecciona un período</td></tr>
+                            </tbody>
+                            <tfoot class="table-danger fw-bold">
+                                <tr>
+                                    <td colspan="2">TOTAL GASTOS</td>
+                                    <td class="text-end" id="totalGastosER">$0</td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- RESULTADO FINAL -->
+            <div class="col-12">
+                <div class="card border-0 shadow-sm" id="cardResultadoFinal">
+                    <div class="card-body text-center py-4">
+                        <h5 class="text-muted mb-2">RESULTADO DEL PERÍODO</h5>
+                        <h2 class="fw-bold mb-1" id="resultadoFinalER">$0</h2>
+                        <span class="badge fs-6" id="badgeResultado">Utilidad</span>
+                        <div class="mt-3 small text-muted">
+                            <span id="periodoER">—</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- CHAT IA FLOTANTE -->
+<div id="chatBubble" onclick="toggleChat()" title="Abrir asistente IA">
+    <i class="bi bi-robot"></i>
+</div>
+<div id="chatPanel">
+    <div id="chatHeader">
+        <div class="d-flex align-items-center gap-2">
+            <i class="bi bi-robot"></i>
+            <div>
+                <div class="fw-semibold" style="font-size:0.9rem">Asistente Contable IA</div>
+                <div style="font-size:0.7rem;opacity:0.8">Impulsado por Ollama</div>
+            </div>
+        </div>
+        <div class="d-flex align-items-center gap-2">
+            <button onclick="limpiarChat()" title="Limpiar conversación"
+                    style="background:none;border:none;color:white;font-size:1rem;opacity:0.8"
+                    onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='0.8'">
+                <i class="bi bi-trash3"></i>
+            </button>
+            <button onclick="toggleChat()" title="Minimizar"
+                    style="background:none;border:none;color:white;font-size:1.2rem">
+                <i class="bi bi-dash-lg"></i>
+            </button>
+        </div>
+    </div>
+    <div id="chatMessages">
+        <div class="msg-bot">
+            <i class="bi bi-robot me-2"></i>¡Hola! ¿En qué te puedo ayudar?
+        </div>
+    </div>
+    <div id="chatInputArea">
+        <input type="text" id="chatInput" placeholder="Escribe tu pregunta..."
+               onkeypress="if(event.key==='Enter')enviarMensaje()">
+        <button onclick="enviarMensaje()"><i class="bi bi-send"></i></button>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script src="js/app.js"></script>
+<script>
+const API_EST = 'http://localhost:9090/api/reportes';
+
+function mostrarTab(tab, el) {
+    document.getElementById('seccionBalance').style.display    = tab === 'balance'    ? '' : 'none';
+    document.getElementById('seccionResultados').style.display = tab === 'resultados' ? '' : 'none';
+    document.getElementById('filtroPeriodo').style.display     = tab === 'resultados' ? '' : 'none';
+    document.querySelectorAll('#tabsEstados .nav-link').forEach(t => t.classList.remove('active'));
+    el.classList.add('active');
+}
+
+// ── Balance General ──
+async function cargarBalance() {
+    try {
+        const res  = await fetch(`${API_EST}/balance-general`);
+        const data = await res.json();
+
+        renderCuentas('tablaActivos',   data.activos);
+        renderCuentas('tablaPasivos',   data.pasivos);
+        renderCuentas('tablaPatrimonio',data.patrimonio);
+
+        document.getElementById('totalActivosBalance').textContent    = formatCOP(data.totalActivos);
+        document.getElementById('totalPasivosBalance').textContent    = formatCOP(data.totalPasivos);
+        document.getElementById('utilidadAnioBalance').textContent    = formatCOP(data.utilidadAnio);
+        document.getElementById('totalPatrimonioBalance').textContent = formatCOP(data.totalPatrimonio);
+        document.getElementById('ecuActivos').textContent             = formatCOP(data.totalActivos);
+        document.getElementById('ecuPasivoPatrimonio').textContent    = formatCOP(data.pasivosPatrimonio);
+
+        const cuadra = Math.abs(data.totalActivos - data.pasivosPatrimonio) < 1;
+        document.getElementById('ecuCheck').textContent = cuadra ? '✅' : '⚠️';
+    } catch (e) {
+        console.error('Error cargando balance:', e);
+    }
+}
+
+// ── Estado de Resultados ──
+async function cargarEstadoResultados() {
+    const inicio = document.getElementById('erInicio').value;
+    const fin    = document.getElementById('erFin').value;
+    if (!inicio || !fin) { mostrarToast('Selecciona un período.', 'danger'); return; }
+
+    try {
+        const res  = await fetch(`${API_EST}/estado-resultados?inicio=${inicio}&fin=${fin}`);
+        const data = await res.json();
+
+        renderCuentas('tablaIngresos', data.ingresos);
+        renderCuentas('tablaGastos',   data.gastos);
+
+        document.getElementById('totalIngresosER').textContent = formatCOP(data.totalIngresos);
+        document.getElementById('totalGastosER').textContent   = formatCOP(data.totalGastos);
+        document.getElementById('resultadoFinalER').textContent = formatCOP(data.utilidad);
+        document.getElementById('periodoER').textContent =
+            `Del ${formatFecha(inicio)} al ${formatFecha(fin)}`;
+
+        const badge = document.getElementById('badgeResultado');
+        const card  = document.getElementById('cardResultadoFinal');
+        if (data.esUtilidad) {
+            badge.textContent  = 'UTILIDAD';
+            badge.className    = 'badge fs-6 bg-success';
+            card.className     = 'card border-0 shadow-sm border-start border-success border-4';
+            document.getElementById('resultadoFinalER').className = 'fw-bold mb-1 text-success';
+        } else {
+            badge.textContent  = 'PÉRDIDA';
+            badge.className    = 'badge fs-6 bg-danger';
+            card.className     = 'card border-0 shadow-sm border-start border-danger border-4';
+            document.getElementById('resultadoFinalER').className = 'fw-bold mb-1 text-danger';
+        }
+    } catch (e) {
+        console.error('Error cargando estado de resultados:', e);
+    }
+}
+
+function erEsteMes() {
+    const hoy    = new Date();
+    const inicio = new Date(hoy.getFullYear(), hoy.getMonth(), 1).toISOString().split('T')[0];
+    const fin    = hoy.toISOString().split('T')[0];
+    document.getElementById('erInicio').value = inicio;
+    document.getElementById('erFin').value    = fin;
+    cargarEstadoResultados();
+}
+
+function renderCuentas(tbodyId, cuentas) {
+    const tbody = document.getElementById(tbodyId);
+    if (!tbody) return;
+    if (!cuentas || !cuentas.length) {
+        tbody.innerHTML = '<tr><td colspan="3" class="text-center text-muted py-2">Sin movimientos</td></tr>';
+        return;
+    }
+    tbody.innerHTML = cuentas.map(c => `
+        <tr>
+            <td><span class="badge bg-light text-dark font-monospace">${c.codigo}</span></td>
+            <td>${c.nombre}</td>
+            <td class="text-end fw-semibold">${formatCOP(c.valor)}</td>
+        </tr>`).join('');
+}
+
+// ── Exportar PDF ──
+function exportarEstadosPDF() {
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF();
+    const hoy = new Date().toLocaleDateString('es-CO', {
+        year: 'numeric', month: 'long', day: 'numeric'
+    });
+
+    // Encabezado
+    doc.setFontSize(20);
+    doc.setTextColor(37, 99, 235);
+    doc.text('LULASHOP', 14, 18);
+    doc.setFontSize(12);
+    doc.setTextColor(80);
+    doc.text('Tienda de Ropa — Sistema Contable', 14, 25);
+    doc.setFontSize(10);
+    doc.setTextColor(120);
+    doc.text('Generado el: ' + hoy, 14, 31);
+
+    let y = 38;
+
+    // ── Balance General ──
+    const tabActivos    = document.getElementById('tablaActivos');
+    const tabPasivos    = document.getElementById('tablaPasivos');
+    const tabPatrimonio = document.getElementById('tablaPatrimonio');
+
+    if (tabActivos) {
+        doc.setFontSize(13);
+        doc.setTextColor(37, 99, 235);
+        doc.text('BALANCE GENERAL', 14, y);
+        y += 6;
+
+        const extraerFilas = (tbody) => {
+            const rows = [];
+            if (!tbody) return rows;
+            tbody.querySelectorAll('tr').forEach(tr => {
+                const celdas = tr.querySelectorAll('td');
+                if (celdas.length === 3) {
+                    rows.push([
+                        celdas[0].textContent.trim(),
+                        celdas[1].textContent.trim(),
+                        celdas[2].textContent.trim()
+                    ]);
+                }
+            });
+            return rows;
+        };
+
+        doc.autoTable({
+            startY: y,
+            head: [['Código', 'ACTIVOS', 'Valor']],
+            body: extraerFilas(tabActivos),
+            foot: [['', 'TOTAL ACTIVOS',
+                document.getElementById('totalActivosBalance')?.textContent || '']],
+            headStyles: { fillColor: [22, 163, 74] },
+            footStyles: { fillColor: [220, 252, 231], textColor: [0,0,0], fontStyle: 'bold' }
+        });
+        y = doc.lastAutoTable.finalY + 5;
+
+        doc.autoTable({
+            startY: y,
+            head: [['Código', 'PASIVOS', 'Valor']],
+            body: extraerFilas(tabPasivos),
+            foot: [['', 'TOTAL PASIVOS',
+                document.getElementById('totalPasivosBalance')?.textContent || '']],
+            headStyles: { fillColor: [220, 38, 38] },
+            footStyles: { fillColor: [254, 226, 226], textColor: [0,0,0], fontStyle: 'bold' }
+        });
+        y = doc.lastAutoTable.finalY + 5;
+
+        doc.autoTable({
+            startY: y,
+            head: [['Código', 'PATRIMONIO', 'Valor']],
+            body: extraerFilas(tabPatrimonio),
+            foot: [
+                ['', 'Utilidad del Año',
+                    document.getElementById('utilidadAnioBalance')?.textContent || ''],
+                ['', 'TOTAL PATRIMONIO',
+                    document.getElementById('totalPatrimonioBalance')?.textContent || '']
+            ],
+            headStyles: { fillColor: [37, 99, 235] },
+            footStyles: { fillColor: [219, 234, 254], textColor: [0,0,0], fontStyle: 'bold' }
+        });
+        y = doc.lastAutoTable.finalY + 10;
+    }
+
+    // ── Estado de Resultados (si está cargado) ──
+    const tabIngresos = document.getElementById('tablaIngresos');
+    const tabGastos   = document.getElementById('tablaGastos');
+    const resultado   = document.getElementById('resultadoFinalER')?.textContent;
+    const periodo     = document.getElementById('periodoER')?.textContent;
+
+    if (tabIngresos && periodo && periodo !== '—') {
+        if (y > 220) { doc.addPage(); y = 20; }
+
+        doc.setFontSize(13);
+        doc.setTextColor(37, 99, 235);
+        doc.text('ESTADO DE RESULTADOS', 14, y);
+        doc.setFontSize(9);
+        doc.setTextColor(120);
+        doc.text(periodo, 14, y + 5);
+        y += 10;
+
+        const extraerFilas = (tbody) => {
+            const rows = [];
+            if (!tbody) return rows;
+            tbody.querySelectorAll('tr').forEach(tr => {
+                const celdas = tr.querySelectorAll('td');
+                if (celdas.length === 3) {
+                    rows.push([
+                        celdas[0].textContent.trim(),
+                        celdas[1].textContent.trim(),
+                        celdas[2].textContent.trim()
+                    ]);
+                }
+            });
+            return rows;
+        };
+
+        doc.autoTable({
+            startY: y,
+            head: [['Código', 'INGRESOS', 'Valor']],
+            body: extraerFilas(tabIngresos),
+            foot: [['', 'TOTAL INGRESOS',
+                document.getElementById('totalIngresosER')?.textContent || '']],
+            headStyles: { fillColor: [22, 163, 74] },
+            footStyles: { fillColor: [220, 252, 231], textColor: [0,0,0], fontStyle: 'bold' }
+        });
+        y = doc.lastAutoTable.finalY + 5;
+
+        doc.autoTable({
+            startY: y,
+            head: [['Código', 'GASTOS', 'Valor']],
+            body: extraerFilas(tabGastos),
+            foot: [['', 'TOTAL GASTOS',
+                document.getElementById('totalGastosER')?.textContent || '']],
+            headStyles: { fillColor: [220, 38, 38] },
+            footStyles: { fillColor: [254, 226, 226], textColor: [0,0,0], fontStyle: 'bold' }
+        });
+        y = doc.lastAutoTable.finalY + 8;
+
+        const badge = document.getElementById('badgeResultado')?.textContent || 'RESULTADO';
+        doc.setFontSize(12);
+        doc.setTextColor(0);
+        doc.text(`${badge}: ${resultado}`, 14, y);
+    }
+
+    doc.save('estados-financieros-lulashop-' + new Date().toISOString().split('T')[0] + '.pdf');
+    mostrarToast('✅ PDF generado correctamente', 'success');
+}
+
+// Inicializar
+cargarBalance();
+erEsteMes();
+</script>
+</body>
+</html>

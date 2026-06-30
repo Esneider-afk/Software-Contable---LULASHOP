@@ -36,7 +36,11 @@ public class Movimiento {
 
     @Column(name = "asiento_ref", length = 20)
     private String asientoRef;
-    
+
+    // CAMBIO 2: nuevo campo método de pago
+    @Column(name = "metodo_pago", length = 30)
+    private String metodoPago;
+
     public void setFecha(LocalDate fecha) {
         this.fecha = fecha;
     }

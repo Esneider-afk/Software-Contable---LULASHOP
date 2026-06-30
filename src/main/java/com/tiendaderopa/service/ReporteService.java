@@ -110,4 +110,99 @@ public class ReporteService {
 
         return reporte;
     }
+    
+ // ================================================
+ // BALANCE GENERAL
+ // ================================================
+ public Map<String, Object> balanceGeneral() {
+     List<Object[]> activos    = movimientoRepository.activosPorCuenta();
+     List<Object[]> pasivos    = movimientoRepository.pasivosPorCuenta();
+     List<Object[]> patrimonio = movimientoRepository.patrimonioPorCuenta();
+
+     BigDecimal totalActivos    = movimientoRepository.totalActivos();
+     BigDecimal totalPasivos    = movimientoRepository.totalPasivos();
+     BigDecimal totalPatrimonio = movimientoRepository.totalPatrimonio();
+
+     // Utilidad del período suma al patrimonio
+     LocalDate hoy       = LocalDate.now();
+     LocalDate inicioAnio = hoy.withDayOfYear(1);
+     BigDecimal ventas   = movimientoRepository.totalVentas(inicioAnio, hoy);
+     BigDecimal gastos   = movimientoRepository.totalGastos(inicioAnio, hoy);
+     BigDecimal utilidad = ventas.subtract(gastos);
+
+     Map<String, Object> balance = new HashMap<>();
+     balance.put("fecha",          hoy.toString());
+     balance.put("activos",        mapearCuentas(activos));
+     balance.put("pasivos",        mapearCuentas(pasivos));
+     balance.put("patrimonio",     mapearCuentas(patrimonio));
+     balance.put("totalActivos",   totalActivos);
+     balance.put("totalPasivos",   totalPasivos);
+     balance.put("totalPatrimonio",totalPatrimonio.add(utilidad));
+     balance.put("utilidadAnio",   utilidad);
+     balance.put("pasivosPatrimonio", totalPasivos.add(totalPatrimonio).add(utilidad));
+     return balance;
+ }
+
+ // ================================================
+ // ESTADO DE RESULTADOS
+ // ================================================
+ public Map<String, Object> estadoResultados(LocalDate inicio, LocalDate fin) {
+     List<Object[]> ingresos = movimientoRepository.ingresosPorCuenta(inicio, fin);
+     List<Object[]> gastos   = movimientoRepository.gastosPorCuenta(inicio, fin);
+
+     BigDecimal totalIngresos = movimientoRepository.totalVentas(inicio, fin);
+     BigDecimal totalGastos   = movimientoRepository.totalGastos(inicio, fin);
+     BigDecimal utilidad      = totalIngresos.subtract(totalGastos);
+
+     Map<String, Object> estado = new HashMap<>();
+     estado.put("fechaInicio",    inicio.toString());
+     estado.put("fechaFin",       fin.toString());
+     estado.put("ingresos",       mapearCuentas(ingresos));
+     estado.put("gastos",         mapearCuentas(gastos));
+     estado.put("totalIngresos",  totalIngresos);
+     estado.put("totalGastos",    totalGastos);
+     estado.put("utilidad",       utilidad);
+     estado.put("esUtilidad",     utilidad.compareTo(BigDecimal.ZERO) >= 0);
+     return estado;
+ }
+
+ // ================================================
+ // LIBRO MAYOR
+ // ================================================
+ public Map<String, Object> libroMayor(LocalDate inicio, LocalDate fin) {
+     List<Object[]> cuentas = movimientoRepository.libroMayor(inicio, fin);
+
+     List<Map<String, Object>> detalle = cuentas.stream().map(row -> {
+         Map<String, Object> c = new HashMap<>();
+         c.put("codigo",  row[0]);
+         c.put("nombre",  row[1]);
+         c.put("tipo",    row[2]);
+         BigDecimal debe  = (BigDecimal) row[3];
+         BigDecimal haber = (BigDecimal) row[4];
+         c.put("debe",    debe);
+         c.put("haber",   haber);
+         c.put("saldo",   debe.subtract(haber));
+         return c;
+     }).toList();
+
+     Map<String, Object> resultado = new HashMap<>();
+     resultado.put("fechaInicio", inicio.toString());
+     resultado.put("fechaFin",    fin.toString());
+     resultado.put("cuentas",     detalle);
+     return resultado;
+ }
+
+ // ================================================
+ // UTILIDAD: convierte Object[] a List<Map>
+ // ================================================
+ private List<Map<String, Object>> mapearCuentas(List<Object[]> rows) {
+     return rows.stream().map(row -> {
+         Map<String, Object> m = new HashMap<>();
+         m.put("codigo", row[0]);
+         m.put("nombre", row[1]);
+         m.put("valor",  row[2]);
+         return m;
+     }).toList();
+ }
+    
 }
